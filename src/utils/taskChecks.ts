@@ -22,6 +22,6 @@ export function countOverdueTasks(tasks: Task[]) {
   }, 0);
 }
 
-function isTaskNotification({ id }: Notification) {
+export function isTaskNotification({ id }: Notification) {
   return id !== EMPTY_ID && id !== FOREGROUND_SERVICE_ID;
 }

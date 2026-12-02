@@ -10,6 +10,7 @@ import {
 } from '@/constants/notificationParams';
 import { PRESS_ACTION } from '@/types/PressAction';
 import { isPast } from 'date-fns';
+import { isTaskNotification } from '@/utils/taskChecks';
 import { syncNotificationService } from './service';
 
 import i18n from '@/config/i18n';
@@ -20,7 +21,10 @@ type NotificationParams = {
   body?: string;
   data?: Notification['data'];
 };
-type SchedulingParams = NotificationParams & { date: Date };
+type SchedulingParams = NotificationParams & {
+  date: Date;
+  skipSync?: boolean;
+};
 
 export function registerForegroundService() {
   return notifee.registerForegroundService(() => new Promise(() => {}));
@@ -41,7 +45,7 @@ export async function displayNotification(params: NotificationParams) {
 
 export async function scheduleNotification(params: SchedulingParams) {
   const notificationId = await handleNotificationScheduling(params);
-  await syncNotificationService();
+  if (!params.skipSync) await syncNotificationService();
 
   return notificationId;
 }
@@ -53,9 +57,16 @@ export async function cancelNotification(notificationId?: string | null) {
   return syncNotificationService();
 }
 
-export async function cancelAllNotifications() {
-  await notifee.cancelAllNotifications();
-  return syncNotificationService();
+export async function cancelTaskNotifications() {
+  const [displayed, triggerIds] = await Promise.all([
+    notifee.getDisplayedNotifications(),
+    notifee.getTriggerNotificationIds(),
+  ]);
+
+  const taskIds = [...displayed.map(({ id }) => id), ...triggerIds].filter(
+    (id): id is string => !!id && isTaskNotification({ id }),
+  );
+  if (taskIds.length > 0) await notifee.cancelAllNotifications(taskIds);
 }
 
 async function generateNotification(params: NotificationParams) {
@@ -81,6 +92,7 @@ async function generateNotification(params: NotificationParams) {
 
 async function handleNotificationScheduling({
   date,
+  skipSync: _,
   ...params
 }: SchedulingParams) {
   if (isPast(date)) return displayNotification(params);

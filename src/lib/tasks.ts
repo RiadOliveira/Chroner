@@ -4,13 +4,14 @@ import type { TaskNotificationData } from '@/types/TaskNotificationData';
 import { RECURRENCE, RECURRENCE_DURATION } from '@/types/Recurrence';
 import { db } from '@/db/database';
 import { eq } from 'drizzle-orm';
-import { add, format } from 'date-fns';
 import { tasksTable } from '@/db/schema';
+import { add, format } from 'date-fns';
+import { syncNotificationService } from './notifications/service';
 import { formatTime, joinDateTime } from '@/utils/date';
 import {
-  scheduleNotification,
   cancelNotification,
-  cancelAllNotifications,
+  scheduleNotification,
+  cancelTaskNotifications,
 } from './notifications';
 
 import i18n from '@/config/i18n';
@@ -50,32 +51,28 @@ export const TASK_SERVICES = {
   },
 
   async resetAllSchedulings() {
-    await cancelAllNotifications();
+    await cancelTaskNotifications();
 
     const allTasks = await db.select().from(tasksTable);
     await Promise.all(
       allTasks.map(async ({ notificationId: _, ...task }) => {
-        const schedulingData = await scheduleTask(task);
+        const schedulingData = await scheduleTask(task, true);
         return saveTask({ ...task, ...schedulingData });
       }),
     );
+
+    await syncNotificationService();
   },
 } as const;
 
-async function scheduleTask({
-  id,
-  name,
-  reminderTime,
-  dueDate: currentDueDate,
-  notificationId: currentNotificationId,
-  recurrence = RECURRENCE.NONE,
-}: TaskDTO) {
-  if (!currentDueDate) return undefined;
+async function scheduleTask(taskDTO: TaskDTO, skipSync?: boolean) {
+  if (!taskDTO.dueDate) return undefined;
 
-  const dateTime = joinDateTime(currentDueDate, reminderTime ?? undefined);
-  const duration = RECURRENCE_DURATION[recurrence];
+  const { reminderTime } = taskDTO;
+  const dateTime = joinDateTime(taskDTO.dueDate, reminderTime ?? undefined);
+  const duration = RECURRENCE_DURATION[taskDTO.recurrence ?? RECURRENCE.NONE];
 
-  const shouldReschedule = currentNotificationId !== undefined;
+  const shouldReschedule = taskDTO.notificationId !== undefined;
   const date = shouldReschedule ? add(dateTime, duration) : dateTime;
 
   const dueDate = format(date, 'yyyy-MM-dd');
@@ -84,9 +81,10 @@ async function scheduleTask({
   const time = formatTime(reminderTime);
   const notificationId = await scheduleNotification({
     date,
+    skipSync,
     title: i18n.t('notification.title', { time }),
-    body: `${i18n.t('notification.bodyPrefix')} ${name}`,
-    data: { taskId: id!, dueDate } as TaskNotificationData,
+    body: `${i18n.t('notification.bodyPrefix')} ${taskDTO.name}`,
+    data: { taskId: taskDTO.id!, dueDate } as TaskNotificationData,
   });
 
   return { dueDate, notificationId };
