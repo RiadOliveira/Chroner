@@ -1,4 +1,4 @@
-type HandlePressProps = {
+type HandlePressParams = {
   onSingleTap?(): void;
   onDoubleTap?(): void;
 };
@@ -7,7 +7,7 @@ export class TapHandler {
   private static readonly TAP_TIMEOUT = 200;
   private static timer: NodeJS.Timeout | undefined = undefined;
 
-  public static handlePress({ onSingleTap, onDoubleTap }: HandlePressProps) {
+  public static handlePress({ onSingleTap, onDoubleTap }: HandlePressParams) {
     const startedTimer = !!this.timer;
     clearTimeout(this.timer);
 

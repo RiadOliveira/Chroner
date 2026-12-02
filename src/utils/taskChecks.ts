@@ -1,7 +1,7 @@
 import type { Task } from '@/types/Task';
 import type { Notification } from 'react-native-notify-kit';
 
-import { FOREGROUND_SERVICE_ID } from '@/constants/notificationProps';
+import { FOREGROUND_SERVICE_ID } from '@/constants/notificationParams';
 import { isOverdue } from './date';
 
 const EMPTY_ID = '0';

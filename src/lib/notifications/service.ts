@@ -6,10 +6,10 @@ import notifee, {
 } from 'react-native-notify-kit';
 
 import {
-  CHANNEL_PROPS,
+  CHANNEL_PARAMS,
   FOREGROUND_SERVICE_ID,
-  NOTIFICATION_BASE_PROPS,
-} from '@/constants/notificationProps';
+  NOTIFICATION_BASE_PARAMS,
+} from '@/constants/notificationParams';
 import { hasTaskNotification } from '@/utils/taskChecks';
 
 import i18n from '@/config/i18n';
@@ -58,13 +58,13 @@ async function handleServiceScheduling(notifications: TimestampNotification[]) {
 
 async function generateServiceNotification() {
   const channelId = await notifee.createChannel(
-    CHANNEL_PROPS.foregroundService,
+    CHANNEL_PARAMS.foregroundService,
   );
 
   return {
     id: FOREGROUND_SERVICE_ID,
     title: i18n.t('notification.service.title'),
     body: i18n.t('notification.service.body'),
-    android: { ...NOTIFICATION_BASE_PROPS.foregroundService, channelId },
+    android: { ...NOTIFICATION_BASE_PARAMS.foregroundService, channelId },
   } as Notification;
 }

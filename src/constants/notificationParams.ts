@@ -11,7 +11,7 @@ import {
 type NotificationKind = 'default' | 'foregroundService';
 
 export const FOREGROUND_SERVICE_ID = 'chroner-service';
-export const CHANNEL_PROPS: Record<NotificationKind, AndroidChannel> = {
+export const CHANNEL_PARAMS: Record<NotificationKind, AndroidChannel> = {
   default: {
     id: 'chroner',
     name: 'Chroner',
@@ -28,7 +28,7 @@ export const CHANNEL_PROPS: Record<NotificationKind, AndroidChannel> = {
   },
 } as const;
 
-export const NOTIFICATION_BASE_PROPS: Record<
+export const NOTIFICATION_BASE_PARAMS: Record<
   NotificationKind,
   NotificationAndroid
 > = {

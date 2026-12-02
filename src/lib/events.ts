@@ -7,14 +7,14 @@ import { TASK_SERVICES } from './tasks';
 import { setupI18n } from '@/config/i18n';
 import { cancelNotification, displayNotification } from './notifications';
 
-type ForegroundProps = {
+type ForegroundParams = {
   selectTask(id: number): void;
   onForegroundTaskComplete(): Promise<void>;
 };
 
-export function setOnForegroundEvent(props: ForegroundProps) {
+export function setOnForegroundEvent(params: ForegroundParams) {
   return notifee.onForegroundEvent((event) =>
-    handleEvent({ ...event, ...props }),
+    handleEvent({ ...event, ...params }),
   );
 }
 
@@ -27,7 +27,7 @@ async function handleEvent({
   detail: { notification, pressAction },
   selectTask,
   onForegroundTaskComplete,
-}: Event & Partial<ForegroundProps>) {
+}: Event & Partial<ForegroundParams>) {
   if (type === EventType.DISMISSED) {
     await displayNotification(notification!);
     return;
