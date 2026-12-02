@@ -35,10 +35,8 @@ export function TasksContext({ children }: DefaultProps) {
 
   useEffect(() => {
     async function handleInitialLoad() {
-      const tasksFound = await fetchTasks();
-
-      setTasks(tasksFound);
-      handleNotificationsReload(tasksFound);
+      const inititalTasks = await loadInitialTasks();
+      setTasks(inititalTasks);
 
       const detail = await notifee.getInitialNotification();
       if (detail === null) return;
@@ -46,10 +44,10 @@ export function TasksContext({ children }: DefaultProps) {
       const { notification } = detail;
       const { taskId } = notification.data as TaskNotificationData;
 
-      const initialIndex = tasksFound.findIndex(({ id }) => id === taskId);
+      const initialIndex = inititalTasks.findIndex(({ id }) => id === taskId);
       if (initialIndex === -1) return;
 
-      const { notificationId: currentId } = tasksFound[initialIndex];
+      const { notificationId: currentId } = inititalTasks[initialIndex];
       if (notification.id === currentId) setSelectedIndex(initialIndex);
     }
 
@@ -124,13 +122,21 @@ export function useTasks() {
   return useContext(tasksContext);
 }
 
-async function handleNotificationsReload(tasks: Task[]) {
-  const overdueTaskCount = countOverdueTasks(tasks);
-  if (overdueTaskCount === 0) return;
+async function loadInitialTasks() {
+  const tasksFound = await fetchTasks();
+
+  const overdueTaskCount = countOverdueTasks(tasksFound);
+  const shouldReload = await handleNotificationsReload(overdueTaskCount);
+
+  return shouldReload ? fetchTasks() : tasksFound;
+}
+
+async function handleNotificationsReload(overdueTaskCount: number) {
+  if (overdueTaskCount === 0) return false;
 
   const notifications = await notifee.getDisplayedNotifications();
-  const taskNotificationCount = countTaskNotifications(notifications);
+  if (overdueTaskCount === countTaskNotifications(notifications)) return false;
 
-  const countsMatch = overdueTaskCount === taskNotificationCount;
-  if (!countsMatch) return TASK_SERVICES.resetAllSchedulings();
+  await TASK_SERVICES.resetAllSchedulings();
+  return true;
 }
